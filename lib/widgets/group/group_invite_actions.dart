@@ -2,6 +2,7 @@ import 'package:ticktrack/l10n/l10n.dart';
 import 'package:ticktrack/models/group/group_api_model.dart';
 import 'package:ticktrack/state/pending_join_store.dart';
 import 'package:ticktrack/util/haptics.dart';
+import 'package:ticktrack/ui/sheet_text.dart';
 import 'package:flutter/material.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -32,6 +33,8 @@ class GroupInviteActions extends StatelessWidget {
     await showDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
+        titleTextStyle: SheetText.of(context).heading,
+        contentTextStyle: SheetText.of(context).body,
         title: Text(context.l10n.inviteQrTitle(group.name)),
         content: SizedBox(
           width: 240,

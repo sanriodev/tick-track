@@ -3,6 +3,7 @@ import 'package:ticktrack/enum/task_list_kind_enum.dart';
 import 'package:ticktrack/enum/task_recurrence_enum.dart';
 import 'package:ticktrack/l10n/l10n.dart';
 import 'package:ticktrack/models/task/task_api_model.dart';
+import 'package:ticktrack/ui/sheet_text.dart';
 import 'package:ticktrack/ui/theme.dart';
 import 'package:ticktrack/util/date_only.dart';
 import 'package:ticktrack/widgets/user_avatar_widget.dart';
@@ -41,6 +42,13 @@ class TaskDraft {
   }
 }
 
+class TaskSuggestion {
+  final String title;
+  final String? category;
+
+  const TaskSuggestion({required this.title, this.category});
+}
+
 sealed class TaskEditOutcome {
   const TaskEditOutcome();
 }
@@ -60,6 +68,7 @@ Future<TaskEditOutcome?> showTaskEditSheet(
   required List<User> members,
   Task? task,
   bool canDelete = false,
+  List<TaskSuggestion> suggestions = const [],
 }) {
   return showModalBottomSheet<TaskEditOutcome>(
     context: context,
@@ -71,6 +80,7 @@ Future<TaskEditOutcome?> showTaskEditSheet(
       members: members,
       task: task,
       canDelete: canDelete,
+      suggestions: suggestions,
     ),
   );
 }
@@ -80,11 +90,13 @@ class _TaskEditSheet extends StatefulWidget {
   final List<User> members;
   final Task? task;
   final bool canDelete;
+  final List<TaskSuggestion> suggestions;
 
   const _TaskEditSheet({
     required this.kind,
     required this.members,
     required this.canDelete,
+    required this.suggestions,
     this.task,
   });
 
@@ -93,6 +105,8 @@ class _TaskEditSheet extends StatefulWidget {
 }
 
 class _TaskEditSheetState extends State<_TaskEditSheet> {
+  static const int _maxVisibleSuggestions = 12;
+
   late final TextEditingController _titleController;
   late final TextEditingController _contentController;
   int? _assigneeId;
@@ -101,6 +115,7 @@ class _TaskEditSheetState extends State<_TaskEditSheet> {
   late List<int> _rotationMemberIds;
   String? _category;
 
+  bool get _isNewTask => widget.task == null;
   bool get _isChoreList => widget.kind == TaskListKind.chores;
   bool get _isShoppingList => widget.kind == TaskListKind.shopping;
   bool get _hasSeveralMembers => widget.members.length > 1;
@@ -117,9 +132,10 @@ class _TaskEditSheetState extends State<_TaskEditSheet> {
         (_isChoreList ? TaskRecurrence.weekly : TaskRecurrence.none);
     _rotationMemberIds = List<int>.of(task?.rotationMemberIds ?? const []);
     _category = task?.category;
-    if (task == null && _isChoreList) {
+    if (_isNewTask && _isChoreList) {
       _dueDate = today();
     }
+    _titleController.addListener(_onTitleChanged);
   }
 
   @override
@@ -127,6 +143,27 @@ class _TaskEditSheetState extends State<_TaskEditSheet> {
     _titleController.dispose();
     _contentController.dispose();
     super.dispose();
+  }
+
+  void _onTitleChanged() {
+    setState(() {});
+  }
+
+  List<TaskSuggestion> get _matchingSuggestions {
+    final String typed = _titleController.text.trim().toLowerCase();
+    return widget.suggestions
+        .where((suggestion) =>
+            suggestion.title.toLowerCase().contains(typed) &&
+            suggestion.title.toLowerCase() != typed)
+        .take(_maxVisibleSuggestions)
+        .toList();
+  }
+
+  void _applySuggestion(TaskSuggestion suggestion) {
+    _titleController.text = suggestion.title;
+    _titleController.selection =
+        TextSelection.collapsed(offset: suggestion.title.length);
+    setState(() => _category = suggestion.category ?? _category);
   }
 
   void _submit() {
@@ -165,9 +202,7 @@ class _TaskEditSheetState extends State<_TaskEditSheet> {
 
   void _toggleRotationMember(int memberId) {
     setState(() {
-      if (_rotationMemberIds.contains(memberId)) {
-        _rotationMemberIds.remove(memberId);
-      } else {
+      if (!_rotationMemberIds.remove(memberId)) {
         _rotationMemberIds.add(memberId);
       }
     });
@@ -175,7 +210,7 @@ class _TaskEditSheetState extends State<_TaskEditSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
+    final SheetText text = SheetText.of(context);
     final AppLocalizations l10n = context.l10n;
     return Padding(
       padding: EdgeInsets.only(
@@ -188,135 +223,169 @@ class _TaskEditSheetState extends State<_TaskEditSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              widget.task == null ? l10n.taskNew : l10n.taskEdit,
-              style: theme.primaryTextTheme.titleMedium,
-            ),
-            const SizedBox(height: 12),
+            Text(_isNewTask ? l10n.taskNew : l10n.taskEdit,
+                style: text.heading),
+            const SizedBox(height: 16),
             TextField(
               controller: _titleController,
-              autofocus: widget.task == null,
+              autofocus: _isNewTask,
               textCapitalization: TextCapitalization.sentences,
-              style: theme.primaryTextTheme.bodySmall,
-              decoration: InputDecoration(labelText: l10n.title),
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _submit(),
+              style: text.body,
+              decoration: text.field(l10n.title),
             ),
-            const SizedBox(height: 8),
+            if (_isNewTask && _matchingSuggestions.isNotEmpty)
+              _buildSuggestions(text),
+            const SizedBox(height: 12),
             TextField(
               controller: _contentController,
               minLines: 1,
               maxLines: 4,
               textCapitalization: TextCapitalization.sentences,
-              style: theme.primaryTextTheme.bodySmall,
-              decoration: InputDecoration(labelText: l10n.contentOptional),
+              style: text.body,
+              decoration: text.field(l10n.contentOptional),
             ),
-            if (_isShoppingList) ..._buildCategoryPicker(l10n),
+            if (_isShoppingList) ..._buildCategoryPicker(text, l10n),
             if (_hasSeveralMembers && !_isShoppingList)
-              ..._buildAssigneePicker(l10n),
-            if (!_isShoppingList) ..._buildSchedule(l10n),
+              ..._buildAssigneePicker(text, l10n),
+            if (!_isShoppingList) ..._buildSchedule(text, l10n),
             if (_isChoreList && _recurrence.repeats && _hasSeveralMembers)
-              ..._buildRotationPicker(l10n),
+              ..._buildRotationPicker(text, l10n),
             const SizedBox(height: 20),
-            Row(
-              children: [
-                if (widget.canDelete)
-                  TextButton.icon(
-                    onPressed: () =>
-                        Navigator.of(context).pop(const TaskDeleteRequested()),
-                    icon: const Icon(PhosphorIconsRegular.trash,
-                        color: Colors.red),
-                    label: Text(l10n.delete,
-                        style: const TextStyle(color: Colors.red)),
-                  ),
-                const Spacer(),
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: Text(l10n.cancel,
-                      style: theme.primaryTextTheme.titleSmall),
-                ),
-                const SizedBox(width: 8),
-                ElevatedButton(
-                  onPressed: _submit,
-                  child: Text(
-                    widget.task == null ? l10n.create : l10n.save,
-                    style: theme.primaryTextTheme.titleSmall?.copyWith(
-                      color: theme.brightness == Brightness.light
-                          ? Colors.white
-                          : Colors.grey[900],
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            _buildActions(text, l10n),
           ],
         ),
       ),
     );
   }
 
-  Widget _sectionLabel(String label) {
+  Widget _buildActions(SheetText text, AppLocalizations l10n) {
+    return Row(
+      children: [
+        if (widget.canDelete)
+          TextButton.icon(
+            onPressed: () =>
+                Navigator.of(context).pop(const TaskDeleteRequested()),
+            icon: const Icon(PhosphorIconsRegular.trash,
+                color: Colors.red, size: 18),
+            label: Text(l10n.delete,
+                style: text.button?.copyWith(color: Colors.red)),
+          ),
+        const Spacer(),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.cancel, style: text.button),
+        ),
+        const SizedBox(width: 8),
+        ElevatedButton(
+          onPressed: _submit,
+          child: Text(_isNewTask ? l10n.create : l10n.save,
+              style: text.primaryButton),
+        ),
+      ],
+    );
+  }
+
+  Widget _sectionLabel(SheetText text, String label) {
     return Padding(
       padding: const EdgeInsets.only(top: 18, bottom: 8),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
+      child: Text(label.toUpperCase(), style: text.sectionLabel),
+    );
+  }
+
+  Widget _chip({
+    required SheetText text,
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+    Widget? avatar,
+  }) {
+    return ChoiceChip(
+      avatar: avatar,
+      label: Text(label),
+      labelStyle: text.body,
+      selected: selected,
+      showCheckmark: false,
+      visualDensity: VisualDensity.compact,
+      onSelected: (_) => onTap(),
+    );
+  }
+
+  Widget _buildSuggestions(SheetText text) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 4,
+        children: _matchingSuggestions
+            .map((suggestion) => ActionChip(
+                  avatar: const Icon(PhosphorIconsRegular.arrowCounterClockwise,
+                      size: 14),
+                  label: Text(suggestion.title),
+                  labelStyle: text.body,
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => _applySuggestion(suggestion),
+                ))
+            .toList(),
       ),
     );
   }
 
-  List<Widget> _buildCategoryPicker(AppLocalizations l10n) {
+  List<Widget> _buildCategoryPicker(SheetText text, AppLocalizations l10n) {
     return [
-      _sectionLabel(l10n.shoppingCategory),
+      _sectionLabel(text, l10n.shoppingCategory),
       Wrap(
         spacing: 6,
-        runSpacing: 6,
+        runSpacing: 4,
         children: ShoppingCategory.values.map((ShoppingCategory category) {
           final bool selected = _category == category.name;
-          return ChoiceChip(
+          return _chip(
+            text: text,
             avatar: Icon(category.icon, size: 16),
-            label: Text(category.label(l10n)),
+            label: category.label(l10n),
             selected: selected,
-            onSelected: (_) => setState(
-              () => _category = selected ? null : category.name,
-            ),
+            onTap: () =>
+                setState(() => _category = selected ? null : category.name),
           );
         }).toList(),
       ),
     ];
   }
 
-  List<Widget> _buildAssigneePicker(AppLocalizations l10n) {
+  List<Widget> _buildAssigneePicker(SheetText text, AppLocalizations l10n) {
     return [
-      _sectionLabel(l10n.taskAssignee),
+      _sectionLabel(text, l10n.taskAssignee),
       Wrap(
         spacing: 6,
-        runSpacing: 6,
+        runSpacing: 4,
         children: [
-          ChoiceChip(
-            label: Text(l10n.taskAssigneeNobody),
+          _chip(
+            text: text,
+            label: l10n.taskAssigneeNobody,
             selected: _assigneeId == null,
-            onSelected: (_) => setState(() => _assigneeId = null),
+            onTap: () => setState(() => _assigneeId = null),
           ),
-          ...widget.members.map((User member) => ChoiceChip(
+          ...widget.members.map((User member) => _chip(
+                text: text,
                 avatar: UserAvatarWidget(
                   userId: member.id,
                   username: member.username,
                   radius: 10,
                 ),
-                label: Text(member.username),
+                label: member.username,
                 selected: _assigneeId == member.id,
-                onSelected: (_) => setState(() => _assigneeId = member.id),
+                onTap: () => setState(() => _assigneeId = member.id),
               )),
         ],
       ),
     ];
   }
 
-  List<Widget> _buildSchedule(AppLocalizations l10n) {
+  List<Widget> _buildSchedule(SheetText text, AppLocalizations l10n) {
     final String locale = Localizations.localeOf(context).toLanguageTag();
     return [
-      _sectionLabel(l10n.taskDueDate),
+      _sectionLabel(text, l10n.taskDueDate),
       Row(
         children: [
           Expanded(
@@ -327,6 +396,7 @@ class _TaskEditSheetState extends State<_TaskEditSheet> {
                 _dueDate == null
                     ? l10n.taskNoDueDate
                     : DateFormat.yMMMEd(locale).format(_dueDate!),
+                style: text.body,
               ),
             ),
           ),
@@ -334,17 +404,19 @@ class _TaskEditSheetState extends State<_TaskEditSheet> {
             IconButton(
               tooltip: l10n.taskClearDueDate,
               onPressed: () => setState(() => _dueDate = null),
-              icon: const Icon(Icons.close),
+              icon: const Icon(Icons.close, size: 20),
             ),
         ],
       ),
-      _sectionLabel(l10n.taskRecurrence),
+      _sectionLabel(text, l10n.taskRecurrence),
       DropdownButtonFormField<TaskRecurrence>(
         initialValue: _recurrence,
+        style: text.body,
+        decoration: const InputDecoration(isDense: true),
         items: TaskRecurrence.values
             .map((TaskRecurrence recurrence) => DropdownMenuItem(
                   value: recurrence,
-                  child: Text(recurrence.label(l10n)),
+                  child: Text(recurrence.label(l10n), style: text.body),
                 ))
             .toList(),
         onChanged: (TaskRecurrence? value) =>
@@ -353,43 +425,36 @@ class _TaskEditSheetState extends State<_TaskEditSheet> {
       if (_recurrence.repeats)
         Padding(
           padding: const EdgeInsets.only(top: 6),
-          child: Text(
-            l10n.taskRecurrenceHint,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Colors.grey,
-                ),
-          ),
+          child: Text(l10n.taskRecurrenceHint, style: text.hint),
         ),
     ];
   }
 
-  List<Widget> _buildRotationPicker(AppLocalizations l10n) {
+  List<Widget> _buildRotationPicker(SheetText text, AppLocalizations l10n) {
     return [
-      _sectionLabel(l10n.choreRotation),
-      Text(
-        l10n.choreRotationHint,
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Colors.grey,
-            ),
-      ),
+      _sectionLabel(text, l10n.choreRotation),
+      Text(l10n.choreRotationHint, style: text.hint),
       const SizedBox(height: 8),
       Wrap(
         spacing: 6,
-        runSpacing: 6,
+        runSpacing: 4,
         children: widget.members.map((User member) {
           final int order = _rotationMemberIds.indexOf(member.id);
-          return FilterChip(
+          return _chip(
+            text: text,
             avatar: order >= 0
-                ? CircleAvatar(radius: 10, child: Text('${order + 1}'))
+                ? CircleAvatar(
+                    radius: 10,
+                    child: Text('${order + 1}', style: text.hint),
+                  )
                 : UserAvatarWidget(
                     userId: member.id,
                     username: member.username,
                     radius: 10,
                   ),
-            label: Text(member.username),
+            label: member.username,
             selected: order >= 0,
-            showCheckmark: false,
-            onSelected: (_) => _toggleRotationMember(member.id),
+            onTap: () => _toggleRotationMember(member.id),
           );
         }).toList(),
       ),

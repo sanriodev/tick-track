@@ -21,11 +21,11 @@ import 'package:ticktrack/widgets/empty_state_widget.dart';
 import 'package:ticktrack/widgets/group/group_context_switcher.dart';
 import 'package:ticktrack/widgets/skeleton/skeleton_card.dart';
 import 'package:ticktrack/widgets/slidable_underlay.dart';
-import 'package:ticktrack/widgets/task/quick_add_bar.dart';
 import 'package:ticktrack/widgets/task/task_edit_sheet.dart';
 import 'package:ticktrack/widgets/task/task_tile.dart';
 import 'package:blvckleg_dart_core/models/user/user_model.dart';
 import 'package:blvckleg_dart_core/service/auth_backend_service.dart';
+import 'package:ticktrack/ui/sheet_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:go_router/go_router.dart';
@@ -59,7 +59,8 @@ class _TasksScreenState extends State<TasksScreen> {
   List<Task> get _visibleTasks =>
       _tasks.where((task) => !_pendingDeletionIds.contains(task.id)).toList();
 
-  List<Task> get _openTasks => openTasksInDisplayOrder(list.kind, _visibleTasks);
+  List<Task> get _openTasks =>
+      openTasksInDisplayOrder(list.kind, _visibleTasks);
 
   List<Task> get _completedTasks =>
       _visibleTasks.where((task) => task.isDone).toList();
@@ -174,22 +175,13 @@ class _TasksScreenState extends State<TasksScreen> {
     await ShoppingHistoryStore().remember(list.id, task.title, task.category);
   }
 
-  Future<void> _quickAdd(String title) async {
-    Haptics.tap();
-    await _create(CreateTaskDto(
-      title: title,
-      taskListId: list.id,
-      category: list.kind == TaskListKind.shopping
-          ? ShoppingHistoryStore().categoryFor(list.id, title)
-          : null,
-    ));
-  }
-
   Future<void> _createWithDetails() async {
+    Haptics.tap();
     final TaskEditOutcome? outcome = await showTaskEditSheet(
       context,
       kind: list.kind,
       members: _members,
+      suggestions: _shoppingSuggestions,
     );
     if (outcome is! TaskSaved) {
       return;
@@ -203,8 +195,15 @@ class _TasksScreenState extends State<TasksScreen> {
       dueDate: draft.dueDate,
       recurrence: draft.recurrence,
       rotationMemberIds: draft.rotationMemberIds,
-      category: draft.category,
+      category: draft.category ?? _rememberedCategory(draft.title),
     ));
+  }
+
+  String? _rememberedCategory(String title) {
+    if (list.kind != TaskListKind.shopping) {
+      return null;
+    }
+    return ShoppingHistoryStore().categoryFor(list.id, title);
   }
 
   Future<void> _toggle(Task task, bool isDone) async {
@@ -275,8 +274,8 @@ class _TasksScreenState extends State<TasksScreen> {
           action: SnackBarAction(label: context.l10n.undo, onPressed: () {}),
         ))
         .closed
-        .then((SnackBarClosedReason reason) =>
-            _finishDeletion(task, undone: reason == SnackBarClosedReason.action));
+        .then((SnackBarClosedReason reason) => _finishDeletion(task,
+            undone: reason == SnackBarClosedReason.action));
   }
 
   Future<void> _finishDeletion(Task task, {required bool undone}) async {
@@ -324,8 +323,8 @@ class _TasksScreenState extends State<TasksScreen> {
   Future<void> _clearCompleted() async {
     try {
       final int deleted = await Backend().deleteCompletedTasks(list.id);
-      setState(() => _tasks.removeWhere(
-          (task) => task.isDone && !task.recurrence.repeats));
+      setState(() => _tasks
+          .removeWhere((task) => task.isDone && !task.recurrence.repeats));
       await CacheStore().writeList(CacheKey.tasksForList(list.id), _tasks);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(context.l10n.tasksCleared(deleted))),
@@ -344,12 +343,13 @@ class _TasksScreenState extends State<TasksScreen> {
           mainAxisSize: MainAxisSize.min,
           children: TaskListKind.values
               .map((TaskListKind option) => ListTile(
+                    titleTextStyle: SheetText.of(context).body,
+                    subtitleTextStyle: SheetText.of(context).hint,
                     leading: Icon(option.icon),
                     title: Text(option.label(context.l10n)),
                     subtitle: Text(option.description(context.l10n)),
-                    trailing: option == list.kind
-                        ? const Icon(Icons.check)
-                        : null,
+                    trailing:
+                        option == list.kind ? const Icon(Icons.check) : null,
                     onTap: () => Navigator.of(sheetContext).pop(option),
                   ))
               .toList(),
@@ -377,20 +377,32 @@ class _TasksScreenState extends State<TasksScreen> {
     }
   }
 
-  List<String> get _shoppingSuggestions {
+  List<TaskSuggestion> get _shoppingSuggestions {
+    if (list.kind != TaskListKind.shopping) {
+      return const [];
+    }
     final Set<String> openTitles =
         _openTasks.map((task) => task.title.toLowerCase()).toSet();
-    final List<String> fromCompleted =
-        _completedTasks.map((task) => task.title).toList();
-    final List<String> fromHistory = ShoppingHistoryStore().titlesOf(list.id);
+    final List<TaskSuggestion> fromCompleted = _completedTasks
+        .map((task) =>
+            TaskSuggestion(title: task.title, category: task.category))
+        .toList();
+    final List<TaskSuggestion> fromHistory = ShoppingHistoryStore()
+        .titlesOf(list.id)
+        .map((title) => TaskSuggestion(
+              title: title,
+              category: ShoppingHistoryStore().categoryFor(list.id, title),
+            ))
+        .toList();
     final Set<String> seen = {};
     return [...fromCompleted, ...fromHistory]
-        .where((title) => !openTitles.contains(title.toLowerCase()))
-        .where((title) => seen.add(title.toLowerCase()))
+        .where((suggestion) =>
+            !openTitles.contains(suggestion.title.toLowerCase()))
+        .where((suggestion) => seen.add(suggestion.title.toLowerCase()))
         .toList();
   }
 
-  Widget _buildTile(Task task) {
+  Widget _buildTile(Task task, {Widget? trailing}) {
     return TaskTile(
       key: ValueKey('tile-${task.id}'),
       task: task,
@@ -399,6 +411,18 @@ class _TasksScreenState extends State<TasksScreen> {
       editable: _canEdit,
       onToggle: (bool value) => _toggle(task, value),
       onTap: () => _edit(task),
+      trailing: trailing,
+    );
+  }
+
+  Widget _dragHandle(int index) {
+    return ReorderableDragStartListener(
+      index: index,
+      child: Padding(
+        padding: const EdgeInsets.all(6),
+        child: Icon(PhosphorIconsRegular.dotsSixVertical,
+            color: Colors.grey.shade500),
+      ),
     );
   }
 
@@ -489,19 +513,7 @@ class _TasksScreenState extends State<TasksScreen> {
           for (int index = 0; index < open.length; index++)
             _buildSlidable(
               open[index],
-              child: Row(
-                children: [
-                  Expanded(child: _buildTile(open[index])),
-                  ReorderableDragStartListener(
-                    index: index,
-                    child: Padding(
-                      padding: const EdgeInsets.only(left: 4),
-                      child: Icon(PhosphorIconsRegular.dotsSixVertical,
-                          color: Colors.grey.shade500),
-                    ),
-                  ),
-                ],
-              ),
+              child: _buildTile(open[index], trailing: _dragHandle(index)),
             ),
         ],
       ),
@@ -514,8 +526,8 @@ class _TasksScreenState extends State<TasksScreen> {
               _sectionHeader(
                 section.category?.label(context.l10n) ??
                     context.l10n.categoryUncategorized,
-                icon: section.category?.icon ??
-                    PhosphorIconsRegular.shoppingCart,
+                icon:
+                    section.category?.icon ?? PhosphorIconsRegular.shoppingCart,
               ),
               ...section.tasks.map(_buildSlidable),
             ])
@@ -544,6 +556,8 @@ class _TasksScreenState extends State<TasksScreen> {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: Card(
         child: ListTile(
+          titleTextStyle: SheetText.of(context).body,
+          subtitleTextStyle: SheetText.of(context).hint,
           leading: const Icon(PhosphorIconsRegular.broom),
           title: Text(context.l10n.choresYourTurn(mine.length)),
           subtitle: Text(mine.map((task) => task.title).join(', ')),
@@ -571,7 +585,7 @@ class _TasksScreenState extends State<TasksScreen> {
     }
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.only(bottom: 96),
       children: [
         _buildChoreSummary(),
         ..._buildOpenSection(),
@@ -612,16 +626,11 @@ class _TasksScreenState extends State<TasksScreen> {
           if (_canEdit) _buildListMenu(),
         ],
       ),
-      bottomNavigationBar: _canEdit
-          ? QuickAddBar(
-              hint: list.kind == TaskListKind.shopping
-                  ? context.l10n.shoppingQuickAddHint
-                  : context.l10n.taskQuickAddHint,
-              suggestions: list.kind == TaskListKind.shopping
-                  ? _shoppingSuggestions
-                  : const [],
-              onAdd: _quickAdd,
-              onOpenDetails: _createWithDetails,
+      floatingActionButton: _canEdit
+          ? FloatingActionButton(
+              onPressed: _createWithDetails,
+              tooltip: context.l10n.taskNew,
+              child: const Icon(Icons.add),
             )
           : null,
       body: RefreshIndicator(
@@ -640,6 +649,8 @@ class _TasksScreenState extends State<TasksScreen> {
           value: _ListAction.clearCompleted,
           enabled: _completedTasks.any((task) => !task.recurrence.repeats),
           child: ListTile(
+            titleTextStyle: SheetText.of(context).body,
+            subtitleTextStyle: SheetText.of(context).hint,
             leading: const Icon(PhosphorIconsRegular.broom),
             title: Text(context.l10n.tasksClearCompleted),
           ),
@@ -648,6 +659,8 @@ class _TasksScreenState extends State<TasksScreen> {
           PopupMenuItem(
             value: _ListAction.changeKind,
             child: ListTile(
+              titleTextStyle: SheetText.of(context).body,
+              subtitleTextStyle: SheetText.of(context).hint,
               leading: Icon(list.kind.icon),
               title: Text(context.l10n.listKindChange),
             ),

@@ -3,6 +3,7 @@ import 'package:ticktrack/models/task/task_api_model.dart';
 import 'package:ticktrack/models/tasklist/task_list_api_model.dart';
 import 'package:ticktrack/util/due_date_label.dart';
 import 'package:ticktrack/util/task_grouping.dart';
+import 'package:ticktrack/ui/sheet_text.dart';
 import 'package:flutter/material.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
@@ -90,6 +91,8 @@ class MyTasksPreviewWidget extends StatelessWidget {
   Widget _buildRow(BuildContext context, AssignedTask assigned, String locale) {
     final Task task = assigned.task;
     return ListTile(
+      titleTextStyle: SheetText.of(context).body,
+      subtitleTextStyle: SheetText.of(context).hint,
       dense: true,
       contentPadding: EdgeInsets.zero,
       onTap: () => onOpenList(assigned.taskList),

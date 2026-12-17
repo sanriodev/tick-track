@@ -11,6 +11,7 @@ import 'package:ticktrack/screens/calendar/calendar_screen.dart';
 import 'package:ticktrack/state/group_context.dart';
 import 'package:ticktrack/util/helpers.dart';
 import 'package:ticktrack/widgets/empty_state_widget.dart';
+import 'package:ticktrack/ui/sheet_text.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
@@ -154,7 +155,8 @@ class _SearchScreenState extends State<SearchScreen> {
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
       children: [
-        ..._section(context.l10n.taskLists, result.taskLists.map(_taskListTile)),
+        ..._section(
+            context.l10n.taskLists, result.taskLists.map(_taskListTile)),
         ..._section(context.l10n.searchTasks, result.tasks.map(_taskTile)),
         ..._section(context.l10n.notes, result.notes.map(_noteTile)),
         ..._section(context.l10n.navCalendar, result.events.map(_eventTile)),
@@ -169,8 +171,8 @@ class _SearchScreenState extends State<SearchScreen> {
     return [
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-        child: Text(label,
-            style: Theme.of(context).primaryTextTheme.displayLarge),
+        child:
+            Text(label, style: Theme.of(context).primaryTextTheme.displayLarge),
       ),
       ...tiles,
     ];
@@ -178,6 +180,8 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Widget _taskListTile(TaskList taskList) {
     return ListTile(
+      titleTextStyle: SheetText.of(context).body,
+      subtitleTextStyle: SheetText.of(context).hint,
       leading: Icon(taskList.kind.icon),
       title: Text(taskList.name),
       subtitle: Text(context.l10n.taskListProgress(
@@ -190,6 +194,8 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Widget _taskTile(Task task) {
     return ListTile(
+      titleTextStyle: SheetText.of(context).body,
+      subtitleTextStyle: SheetText.of(context).hint,
       leading: Icon(task.isDone
           ? PhosphorIconsRegular.checkSquare
           : PhosphorIconsRegular.square),
@@ -206,6 +212,8 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Widget _noteTile(Note note) {
     return ListTile(
+      titleTextStyle: SheetText.of(context).body,
+      subtitleTextStyle: SheetText.of(context).hint,
       leading: const Icon(PhosphorIconsRegular.note),
       title: Text(note.title),
       subtitle: Text(
@@ -220,6 +228,8 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget _eventTile(CalendarEvent event) {
     final String locale = Localizations.localeOf(context).toLanguageTag();
     return ListTile(
+      titleTextStyle: SheetText.of(context).body,
+      subtitleTextStyle: SheetText.of(context).hint,
       leading: const Icon(PhosphorIconsRegular.calendarBlank),
       title: Text(event.title),
       subtitle: Text(DateFormat.yMMMEd(locale).format(event.startAt)),

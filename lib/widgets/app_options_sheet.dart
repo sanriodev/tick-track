@@ -18,6 +18,7 @@ Future<void> showAppOptionsSheet(BuildContext context) async {
   final option = await showModalBottomSheet<_AppOption>(
     context: context,
     showDragHandle: true,
+    isScrollControlled: true,
     builder: (BuildContext sheetContext) => const _AppOptionsSheet(),
   );
 
@@ -92,7 +93,7 @@ class _AppOptionsSheetState extends State<_AppOptionsSheet> {
     final theme = Theme.of(context);
 
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(8, 4, 8, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,

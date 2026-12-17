@@ -16,6 +16,7 @@ import 'package:ticktrack/widgets/expense/expense_balance_card.dart';
 import 'package:ticktrack/widgets/expense/expense_edit_sheet.dart';
 import 'package:ticktrack/widgets/group/group_context_switcher.dart';
 import 'package:blvckleg_dart_core/models/user/user_model.dart';
+import 'package:ticktrack/ui/sheet_text.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
@@ -181,6 +182,8 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
+        titleTextStyle: SheetText.of(context).heading,
+        contentTextStyle: SheetText.of(context).body,
         title: Text(title),
         content: Text(message),
         actions: [
@@ -208,8 +211,8 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
     final String subtitle = expense.isSettlement
         ? context.l10n.expenseSettlementSubtitle(
             payer,
-            MemberDirectory().usernameOf(
-                    expense.shares.firstOrNull?.userId, _groupId) ??
+            MemberDirectory()
+                    .usernameOf(expense.shares.firstOrNull?.userId, _groupId) ??
                 context.l10n.expenseFormerMember,
           )
         : context.l10n.expensePaidBySubtitle(
@@ -219,6 +222,8 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
+        titleTextStyle: SheetText.of(context).body,
+        subtitleTextStyle: SheetText.of(context).hint,
         onTap: editable && !expense.isSettlement
             ? () => _openEditor(expense: expense)
             : null,

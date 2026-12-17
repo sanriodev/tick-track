@@ -2,6 +2,7 @@ import 'package:ticktrack/enum/task_list_kind_enum.dart';
 import 'package:ticktrack/l10n/l10n.dart';
 import 'package:ticktrack/models/tasklist/dto/create_task_list_dto.dart';
 import 'package:ticktrack/state/group_context.dart';
+import 'package:ticktrack/ui/sheet_text.dart';
 import 'package:flutter/material.dart';
 
 class CreateTaskListSheet extends StatefulWidget {
@@ -31,8 +32,8 @@ class _CreateTaskListSheetState extends State<CreateTaskListSheet> {
 
   void _selectKind(TaskListKind kind) {
     final bool nameIsDefault = _nameController.text.trim().isEmpty ||
-        TaskListKind.values
-            .any((option) => option.label(context.l10n) == _nameController.text);
+        TaskListKind.values.any(
+            (option) => option.label(context.l10n) == _nameController.text);
     setState(() => _kind = kind);
     if (nameIsDefault && kind != TaskListKind.standard) {
       _nameController.text = kind.label(context.l10n);
@@ -56,7 +57,7 @@ class _CreateTaskListSheetState extends State<CreateTaskListSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
+    final SheetText text = SheetText.of(context);
     final AppLocalizations l10n = context.l10n;
     return Padding(
       padding: EdgeInsets.only(
@@ -68,14 +69,14 @@ class _CreateTaskListSheetState extends State<CreateTaskListSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(l10n.taskListNew, style: theme.primaryTextTheme.titleMedium),
+          Text(l10n.taskListNew, style: text.heading),
           const SizedBox(height: 16),
           SegmentedButton<TaskListKind>(
             segments: TaskListKind.values
                 .map((TaskListKind kind) => ButtonSegment(
                       value: kind,
                       icon: Icon(kind.icon),
-                      label: Text(kind.label(l10n)),
+                      label: Text(kind.label(l10n), style: text.body),
                     ))
                 .toList(),
             selected: {_kind},
@@ -86,7 +87,7 @@ class _CreateTaskListSheetState extends State<CreateTaskListSheet> {
           const SizedBox(height: 8),
           Text(
             _kind.description(l10n),
-            style: theme.textTheme.bodySmall?.copyWith(color: Colors.grey),
+            style: text.hint,
           ),
           const SizedBox(height: 12),
           TextField(
@@ -94,8 +95,8 @@ class _CreateTaskListSheetState extends State<CreateTaskListSheet> {
             autofocus: true,
             textCapitalization: TextCapitalization.sentences,
             onSubmitted: (_) => _submit(),
-            style: theme.primaryTextTheme.bodySmall,
-            decoration: InputDecoration(labelText: l10n.taskListName),
+            style: text.body,
+            decoration: text.field(l10n.taskListName),
           ),
           const SizedBox(height: 20),
           Row(
@@ -103,20 +104,12 @@ class _CreateTaskListSheetState extends State<CreateTaskListSheet> {
             children: [
               TextButton(
                 onPressed: () => Navigator.of(context).pop(),
-                child:
-                    Text(l10n.cancel, style: theme.primaryTextTheme.titleSmall),
+                child: Text(l10n.cancel, style: text.button),
               ),
               const SizedBox(width: 8),
               ElevatedButton(
                 onPressed: _submit,
-                child: Text(
-                  l10n.create,
-                  style: theme.primaryTextTheme.titleSmall?.copyWith(
-                    color: theme.brightness == Brightness.light
-                        ? Colors.white
-                        : Colors.grey[900],
-                  ),
-                ),
+                child: Text(l10n.create, style: text.primaryButton),
               ),
             ],
           ),

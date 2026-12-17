@@ -1,6 +1,7 @@
 import 'package:ticktrack/l10n/l10n.dart';
 import 'package:ticktrack/models/expense/dto/save_expense_dto.dart';
 import 'package:ticktrack/models/expense/expense_model.dart';
+import 'package:ticktrack/ui/sheet_text.dart';
 import 'package:ticktrack/ui/theme.dart';
 import 'package:ticktrack/util/date_only.dart';
 import 'package:ticktrack/util/money.dart';
@@ -138,7 +139,7 @@ class _ExpenseEditSheetState extends State<_ExpenseEditSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
+    final SheetText text = SheetText.of(context);
     final AppLocalizations l10n = context.l10n;
     final String locale = Localizations.localeOf(context).toLanguageTag();
     return Padding(
@@ -154,20 +155,18 @@ class _ExpenseEditSheetState extends State<_ExpenseEditSheet> {
           children: [
             Text(
               widget.expense == null ? l10n.expenseNew : l10n.expenseEdit,
-              style: theme.primaryTextTheme.titleMedium,
+              style: text.heading,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
             TextField(
               controller: _titleController,
               autofocus: widget.expense == null,
               textCapitalization: TextCapitalization.sentences,
-              style: theme.primaryTextTheme.bodySmall,
-              decoration: InputDecoration(
-                labelText: l10n.expenseTitle,
-                hintText: l10n.expenseTitleHint,
-              ),
+              style: text.body,
+              decoration:
+                  text.field(l10n.expenseTitle, hint: l10n.expenseTitleHint),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
             TextField(
               controller: _amountController,
               keyboardType:
@@ -175,10 +174,10 @@ class _ExpenseEditSheetState extends State<_ExpenseEditSheet> {
               inputFormatters: [
                 FilteringTextInputFormatter.allow(RegExp('[0-9.,]')),
               ],
-              style: theme.primaryTextTheme.bodySmall,
-              decoration: InputDecoration(
-                labelText: l10n.expenseAmount,
-                suffixText: NumberFormat.simpleCurrency(
+              style: text.body,
+              decoration: text.field(
+                l10n.expenseAmount,
+                suffix: NumberFormat.simpleCurrency(
                   locale: locale,
                   name: 'EUR',
                 ).currencySymbol,
@@ -188,12 +187,15 @@ class _ExpenseEditSheetState extends State<_ExpenseEditSheet> {
             OutlinedButton.icon(
               onPressed: _pickDate,
               icon: const Icon(PhosphorIconsRegular.calendarCheck, size: 18),
-              label: Text(DateFormat.yMMMEd(locale).format(_spentOn)),
+              label: Text(
+                DateFormat.yMMMEd(locale).format(_spentOn),
+                style: text.body,
+              ),
             ),
-            _sectionLabel(l10n.expensePaidBy),
+            _sectionLabel(text, l10n.expensePaidBy),
             Wrap(
               spacing: 6,
-              runSpacing: 6,
+              runSpacing: 4,
               children: widget.members
                   .map((User member) => ChoiceChip(
                         avatar: UserAvatarWidget(
@@ -202,44 +204,44 @@ class _ExpenseEditSheetState extends State<_ExpenseEditSheet> {
                           radius: 10,
                         ),
                         label: Text(member.username),
+                        labelStyle: text.body,
+                        showCheckmark: false,
+                        visualDensity: VisualDensity.compact,
                         selected: _paidById == member.id,
                         onSelected: (_) =>
                             setState(() => _paidById = member.id),
                       ))
                   .toList(),
             ),
-            _sectionLabel(l10n.expenseSplitBetween),
+            _sectionLabel(text, l10n.expenseSplitBetween),
             Wrap(
               spacing: 6,
-              runSpacing: 6,
+              runSpacing: 4,
               children: widget.members
                   .map((User member) => FilterChip(
                         label: Text(member.username),
+                        labelStyle: text.body,
+                        visualDensity: VisualDensity.compact,
                         selected: _participantIds.contains(member.id),
                         onSelected: (_) => _toggleParticipant(member.id),
                       ))
                   .toList(),
             ),
-            _buildSharePreview(l10n, locale),
+            _buildSharePreview(text, l10n, locale),
             const SizedBox(height: 20),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 TextButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  child: Text(l10n.cancel,
-                      style: theme.primaryTextTheme.titleSmall),
+                  child: Text(l10n.cancel, style: text.button),
                 ),
                 const SizedBox(width: 8),
                 ElevatedButton(
                   onPressed: _submit,
                   child: Text(
                     widget.expense == null ? l10n.create : l10n.save,
-                    style: theme.primaryTextTheme.titleSmall?.copyWith(
-                      color: theme.brightness == Brightness.light
-                          ? Colors.white
-                          : Colors.grey[900],
-                    ),
+                    style: text.primaryButton,
                   ),
                 ),
               ],
@@ -250,20 +252,18 @@ class _ExpenseEditSheetState extends State<_ExpenseEditSheet> {
     );
   }
 
-  Widget _sectionLabel(String label) {
+  Widget _sectionLabel(SheetText text, String label) {
     return Padding(
       padding: const EdgeInsets.only(top: 18, bottom: 8),
-      child: Text(
-        label,
-        style: Theme.of(context)
-            .textTheme
-            .labelMedium
-            ?.copyWith(fontWeight: FontWeight.bold),
-      ),
+      child: Text(label.toUpperCase(), style: text.sectionLabel),
     );
   }
 
-  Widget _buildSharePreview(AppLocalizations l10n, String locale) {
+  Widget _buildSharePreview(
+    SheetText text,
+    AppLocalizations l10n,
+    String locale,
+  ) {
     final int? amountCents = parseAmountToCents(_amountController.text);
     if (amountCents == null || _participantIds.isEmpty) {
       return const SizedBox.shrink();
@@ -273,10 +273,7 @@ class _ExpenseEditSheetState extends State<_ExpenseEditSheet> {
       padding: const EdgeInsets.only(top: 8),
       child: Text(
         l10n.expenseSharePreview(formatCents(perPerson, 'EUR', locale)),
-        style: Theme.of(context)
-            .textTheme
-            .bodySmall
-            ?.copyWith(color: Colors.grey),
+        style: text.hint,
       ),
     );
   }
