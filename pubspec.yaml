@@ -70,6 +70,7 @@ dependencies:
   # WebAuthn/passkey second factor: talks to the platform authenticator, which
   # is what makes Face ID / fingerprint and security keys work
   passkeys: ^2.22.1
+  qr_flutter: ^4.1.0
 
 dev_dependencies:
   flutter_test:

@@ -999,5 +999,287 @@
     }
   },
   "you": "(you)",
-  "or": "or"
+  "or": "or",
+  "add": "Add",
+  "close": "Close",
+  "undo": "Undo",
+  "search": "Search",
+  "personalSpace": "your personal space",
+  "myTasks": "My tasks",
+  "recurrenceBiweekly": "Every 2 weeks",
+  "listKindStandard": "To-do",
+  "listKindShopping": "Shopping",
+  "listKindChores": "Chores",
+  "listKindStandardDescription": "A classic list with due dates, assignees and your own order.",
+  "listKindShoppingDescription": "Items are sorted by aisle, recently bought items come back as suggestions.",
+  "listKindChoresDescription": "Recurring chores that rotate automatically between members.",
+  "listKindChange": "Change list type",
+  "categoryProduce": "Fruit & vegetables",
+  "categoryBakery": "Bakery",
+  "categoryDairy": "Dairy & eggs",
+  "categoryMeat": "Meat & fish",
+  "categoryFrozen": "Frozen",
+  "categoryPantry": "Pantry",
+  "categoryDrinks": "Drinks",
+  "categoryHousehold": "Household",
+  "categoryDrugstore": "Drugstore",
+  "categoryOther": "Other",
+  "categoryUncategorized": "Uncategorized",
+  "shoppingCategory": "Category",
+  "shoppingQuickAddHint": "Add item…",
+  "taskQuickAddHint": "Add task…",
+  "taskMoreOptions": "More options",
+  "taskEdit": "Edit task",
+  "taskAssignee": "Assigned to",
+  "taskAssigneeNobody": "Nobody",
+  "taskDueDate": "Due date",
+  "taskNoDueDate": "No due date",
+  "taskClearDueDate": "Remove due date",
+  "taskRecurrence": "Repeat",
+  "taskRecurrenceHint": "When completed, the task reopens with the next due date.",
+  "choreRotation": "Rotation",
+  "choreRotationHint": "Tap members in the order they take turns.",
+  "dueToday": "Today",
+  "dueTomorrow": "Tomorrow",
+  "dueYesterday": "Yesterday",
+  "tasksClearCompleted": "Clear completed",
+  "expenses": "Expenses",
+  "expenseNew": "New expense",
+  "expenseEdit": "Edit expense",
+  "expenseTitle": "What for?",
+  "expenseTitleHint": "e.g. groceries",
+  "expenseAmount": "Amount",
+  "expenseAmountInvalid": "Please enter a valid amount.",
+  "expenseParticipantsRequired": "Select at least one person.",
+  "expensePaidBy": "Paid by",
+  "expenseSplitBetween": "Split equally between",
+  "expenseYourBalance": "Your balance",
+  "expenseAllSettled": "All settled",
+  "expenseHowToSettle": "How to settle up",
+  "expenseSettle": "Settle",
+  "expenseSettleTitle": "Record payment?",
+  "expenseHistory": "History",
+  "expenseEmptyTitle": "No expenses yet",
+  "expenseEmptyMessage": "Add shared purchases and see who owes whom.",
+  "expenseNoGroupTitle": "Expenses need a group",
+  "expenseNoGroupMessage": "Switch to a group to share costs with its members.",
+  "expenseFormerMember": "Former member",
+  "expenseLongPressHint": "Long press an entry to delete it.",
+  "expenseDeleteTitle": "Delete expense?",
+  "searchClear": "Clear",
+  "searchFailed": "Search failed",
+  "searchStartTitle": "Search everything",
+  "searchStartMessage": "Find lists, tasks, notes and events. Type at least 2 characters.",
+  "searchNoResultsTitle": "Nothing found",
+  "searchTasks": "Tasks",
+  "inviteShareLink": "Share link",
+  "inviteShowQr": "QR code",
+  "inviteQrHint": "Scan with the phone camera to join.",
+  "inviteJoinTitle": "You have been invited",
+  "inviteJoinMessage": "Join the group with this invite code?",
+  "inviteJoinButton": "Join group",
+  "inviteJoinDecline": "Not now",
+  "choresYourTurn": "{count, plural, =1{It's your turn for 1 chore} other{It's your turn for {count} chores}}",
+  "@choresYourTurn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dueOverdueDays": "{days, plural, =1{1 day overdue} other{{days} days overdue}}",
+  "@dueOverdueDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "tasksCleared": "{count, plural, =0{Nothing to clear} =1{1 completed task removed} other{{count} completed tasks removed}}",
+  "@tasksCleared": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "taskCompletedBy": "Done by {name}",
+  "@taskCompletedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "taskDeleted": "\"{title}\" deleted",
+  "@taskDeleted": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "taskNextRound": "Done! Next time: {when}",
+  "@taskNextRound": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "taskNextRoundAssigned": "Done! Next: {name}, {when}",
+  "@taskNextRoundAssigned": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "expenseDeleteMessage": "\"{title}\" will be removed and balances recalculated.",
+  "@expenseDeleteMessage": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "expensePaidBySubtitle": "{name} paid · {date}",
+  "@expensePaidBySubtitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "expenseSettleMessage": "{from} pays {to} {amount}. This is recorded as a settlement.",
+  "@expenseSettleMessage": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "expenseSettlementSubtitle": "Settlement: {from} → {to}",
+  "@expenseSettlementSubtitle": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "expenseSharePreview": "About {amount} per person",
+  "@expenseSharePreview": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "expenseTransfer": "{from} pays {to} {amount}",
+  "@expenseTransfer": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "expenseYouGetBack": "You get {amount} back",
+  "@expenseYouGetBack": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "expenseYouOwe": "You owe {amount}",
+  "@expenseYouOwe": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "expenseYourShare": "your share {amount}",
+  "@expenseYourShare": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteJoined": "Welcome to {group}!",
+  "@inviteJoined": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteQrTitle": "Invite to {group}",
+  "@inviteQrTitle": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteShareSubject": "Join {group} on Tick-Track",
+  "@inviteShareSubject": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteShareText": "Join \"{group}\" on Tick-Track: {link}\nOr enter the invite code {code} in the app.",
+  "@inviteShareText": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      },
+      "link": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "searchHint": "Search in {scope}",
+  "@searchHint": {
+    "placeholders": {
+      "scope": {
+        "type": "String"
+      }
+    }
+  },
+  "searchNoResultsMessage": "No results for \"{query}\".",
+  "@searchNoResultsMessage": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  }
 }

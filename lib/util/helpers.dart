@@ -6,6 +6,8 @@ import 'package:ticktrack/state/avatar_store.dart';
 import 'package:ticktrack/state/cache_store.dart';
 import 'package:ticktrack/state/connectivity_status.dart';
 import 'package:ticktrack/state/group_context.dart';
+import 'package:ticktrack/state/member_directory.dart';
+import 'package:ticktrack/state/pending_join_store.dart';
 import 'package:ticktrack/state/note_attachment_store.dart';
 import 'package:ticktrack/state/reminder_scheduler.dart';
 import 'package:ticktrack/state/reminder_sync.dart';
@@ -44,6 +46,7 @@ Future<void> launchUrlInBrowser(Uri url) async {
 Future<void> deleteBoxAndNavigateToLogin(BuildContext context) async {
   await AuthBackend().clearSession();
   GroupContext().clear();
+  MemberDirectory().clear();
   AvatarStore().clear();
   NoteAttachmentStore().clear();
   await CacheStore().clear();
@@ -71,6 +74,13 @@ Future<void> applyRenamedUsername(String username) async {
 }
 
 Future<void> navigateAfterAuth(BuildContext context) async {
+  final String? pendingJoinCode = PendingJoinStore().code;
+  if (pendingJoinCode != null) {
+    if (context.mounted) {
+      context.goNamed('join', pathParameters: {'code': pendingJoinCode});
+    }
+    return;
+  }
   String target = 'home';
   try {
     await GroupContext().refresh();

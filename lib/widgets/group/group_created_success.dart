@@ -1,6 +1,7 @@
 import 'package:ticktrack/l10n/l10n.dart';
 import 'package:ticktrack/models/group/group_api_model.dart';
 import 'package:flutter/material.dart';
+import 'package:ticktrack/widgets/group/group_invite_actions.dart';
 import 'package:flutter/services.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
@@ -50,7 +51,9 @@ class GroupCreatedSuccess extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         _buildJoinCodeBox(context, theme),
-        const SizedBox(height: 48),
+        const SizedBox(height: 16),
+        GroupInviteActions(group: group),
+        const SizedBox(height: 32),
         ElevatedButton.icon(
           onPressed: onContinue,
           icon: Icon(Icons.arrow_forward, color: theme.primaryIconTheme.color),
