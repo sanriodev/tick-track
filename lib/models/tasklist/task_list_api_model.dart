@@ -1,12 +1,14 @@
 import 'package:ticktrack/models/base/base_user_relation.dart';
 import 'package:ticktrack/models/task/task_api_model.dart';
 import 'package:ticktrack/enum/privacy_mode_enum.dart';
+import 'package:ticktrack/enum/task_list_kind_enum.dart';
 import 'package:blvckleg_dart_core/models/user/user_model.dart';
 
 class TaskList extends BaseUserRelation {
   int id;
   String name;
   PrivacyMode privacyMode;
+  TaskListKind kind;
   List<Task> tasks;
   int? groupId;
 
@@ -15,6 +17,7 @@ class TaskList extends BaseUserRelation {
     required this.name,
     required this.privacyMode,
     required this.tasks,
+    this.kind = TaskListKind.standard,
     this.groupId,
     super.user,
     super.lastModifiedUser,
@@ -25,6 +28,7 @@ class TaskList extends BaseUserRelation {
       id: json['id'] as int,
       name: json['name'] as String,
       privacyMode: PrivacyMode.fromJson(json['privacyMode']),
+      kind: TaskListKind.fromJson(json['kind']),
       groupId: json['groupId'] as int?,
       tasks: json['tasks'] != null
           ? (json['tasks'] as List<dynamic>)
@@ -45,6 +49,7 @@ class TaskList extends BaseUserRelation {
       'id': id,
       'name': name,
       'privacyMode': privacyMode,
+      'kind': kind.toJson(),
       'groupId': groupId,
       'tasks': tasks.map((e) => e.toJson()).toList(),
       'user': user?.toJson(),

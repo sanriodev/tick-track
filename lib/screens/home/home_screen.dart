@@ -16,6 +16,8 @@ import 'package:ticktrack/widgets/app_options_sheet.dart';
 import 'package:ticktrack/widgets/calendar_preview_widget.dart';
 import 'package:ticktrack/widgets/group/group_context_switcher.dart';
 import 'package:ticktrack/widgets/group/groups_preview_widget.dart';
+import 'package:ticktrack/widgets/home/my_tasks_preview_widget.dart';
+import 'package:ticktrack/state/member_directory.dart';
 import 'package:ticktrack/widgets/navigation/bottom_menu.dart';
 import 'package:ticktrack/widgets/notes_preview_widget.dart';
 import 'package:ticktrack/widgets/option_button.dart';
@@ -36,6 +38,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   List<TaskList> _taskLists = [];
+  List<AssignedTask> _assignedToMe = [];
   List<Note> _notes = [];
   List<EventlogMessage<dynamic>> _activities = [];
   List<CalendarOccurrence> _upcoming = [];
@@ -76,6 +79,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
     await CacheStore().writeList(cacheKey, res);
     _taskLists = _ownEntriesOf(res);
+    _assignedToMe = openTasksAssignedTo(MemberDirectory().ownUserId, res);
   }
 
   Future<void> _getNotes() async {
@@ -137,6 +141,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
     setState(() {
       _taskLists = _ownEntriesOf(cachedTaskLists?.items ?? <TaskList>[]);
+      _assignedToMe = openTasksAssignedTo(
+        MemberDirectory().ownUserId,
+        cachedTaskLists?.items ?? <TaskList>[],
+      );
       _notes = _ownEntriesOf(cachedNotes?.items ?? <Note>[]);
       _activities = cachedActivities?.items ?? _activities;
       _upcoming = cachedUpcoming?.items ?? _upcoming;
@@ -189,6 +197,12 @@ class _HomeScreenState extends State<HomeScreen> {
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           centerTitle: false,
           actions: [
+            IconButton(
+              tooltip: context.l10n.search,
+              icon: const Icon(Icons.search),
+              onPressed: () =>
+                  navigateToRoute(context, 'search', backEnabled: true),
+            ),
             const GroupContextSwitcher(),
             OptionButton(
               onPressed: () {
@@ -221,6 +235,18 @@ class _HomeScreenState extends State<HomeScreen> {
                           backEnabled: true);
                     },
                   ),
+                  if (_assignedToMe.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    MyTasksPreviewWidget(
+                      assignedTasks: _assignedToMe,
+                      onOpenList: (TaskList taskList) => navigateToRoute(
+                        context,
+                        'tasks',
+                        extra: taskList,
+                        backEnabled: true,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   TodoPreviewWidget(
                     themeMode: MainAppScreen.of(context)!.currentTheme!,

@@ -10,6 +10,10 @@ class CacheKey {
   static String taskLists(int? groupId) => 'taskLists:${_scope(groupId)}';
   static String tasksForList(int listId) => 'tasks:$listId';
   static String groups() => 'groups';
+  static String groupDetails(int groupId) => 'group:$groupId';
+  static String expenses(int groupId) => 'expenses:$groupId';
+  static String expenseBalance(int groupId) => 'expenseBalance:$groupId';
+  static String allTasks(int? groupId) => 'allTasks:${_scope(groupId)}';
   static String ownUser() => 'ownUser';
 
   static String activity(int? groupId, String mode) =>

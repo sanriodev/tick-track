@@ -9,7 +9,11 @@ import 'package:ticktrack/models/block/blocked_user_model.dart';
 import 'package:ticktrack/models/calendar/calendar_event_model.dart';
 import 'package:ticktrack/models/calendar/dto/create_calendar_event_dto.dart';
 import 'package:ticktrack/models/calendar/dto/update_calendar_event_dto.dart';
+import 'package:ticktrack/models/expense/dto/save_expense_dto.dart';
+import 'package:ticktrack/models/expense/expense_balance_model.dart';
+import 'package:ticktrack/models/expense/expense_model.dart';
 import 'package:ticktrack/models/group/group_api_model.dart';
+import 'package:ticktrack/models/search/search_result_model.dart';
 import 'package:ticktrack/models/note/note_api_model.dart';
 import 'package:ticktrack/models/note/note_attachment_model.dart';
 import 'package:ticktrack/models/task/dto/create_task_dto.dart';
@@ -279,7 +283,7 @@ class Backend extends ABackend {
   }
 
   Future<Task> updateTask(Task task) async {
-    final body = json.encode(task.toJson());
+    final body = json.encode(task.toUpdateJson());
     final res = await put(body, 'v1/task/');
 
     if (res.statusCode == 200 || res.statusCode == 201) {
@@ -307,6 +311,79 @@ class Backend extends ABackend {
     } else {
       throw res;
     }
+  }
+
+  dynamic _decodeDataOrThrow(Response res) {
+    if (res.statusCode != 200 && res.statusCode != 201) {
+      throw res;
+    }
+    return json.decode(utf8.decode(res.bodyBytes))['data'];
+  }
+
+  Future<List<Task>> reorderTasks(int taskListId, List<int> taskIds) async {
+    final body = json.encode({'taskListId': taskListId, 'taskIds': taskIds});
+    final data = _decodeDataOrThrow(await put(body, 'v1/task/reorder'));
+    return (data as List<dynamic>)
+        .map((e) => Task.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<int> deleteCompletedTasks(int taskListId) async {
+    final data = _decodeDataOrThrow(
+      await delete('v1/task/list/$taskListId/completed'),
+    );
+    return (data as Map<String, dynamic>)['deleted'] as int;
+  }
+
+  Future<List<Expense>> getExpenses(int groupId) async {
+    final data = _decodeDataOrThrow(await get('v1/expense/?groupId=$groupId'));
+    return (data as List<dynamic>)
+        .map((e) => Expense.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<ExpenseBalance> getExpenseBalance(int groupId) async {
+    final data = _decodeDataOrThrow(
+      await get('v1/expense/balance?groupId=$groupId'),
+    );
+    return ExpenseBalance.fromJson(data as Map<String, dynamic>);
+  }
+
+  Future<Expense> saveExpense(SaveExpenseDto expense) async {
+    final body = json.encode(expense.toJson());
+    final res = expense.isUpdate
+        ? await put(body, 'v1/expense/')
+        : await post(body, 'v1/expense/');
+    return Expense.fromJson(_decodeDataOrThrow(res) as Map<String, dynamic>);
+  }
+
+  Future<void> deleteExpense(int id) async {
+    _decodeDataOrThrow(await delete('v1/expense/$id'));
+  }
+
+  Future<Expense> settleUp({
+    required int groupId,
+    required int fromUserId,
+    required int toUserId,
+    required int amountCents,
+  }) async {
+    final body = json.encode({
+      'groupId': groupId,
+      'fromUserId': fromUserId,
+      'toUserId': toUserId,
+      'amountCents': amountCents,
+    });
+    final data = _decodeDataOrThrow(await post(body, 'v1/expense/settle'));
+    return Expense.fromJson(data as Map<String, dynamic>);
+  }
+
+  Future<SearchResult> search(String query, {int? groupId}) async {
+    final params = <String>[
+      'q=${Uri.encodeQueryComponent(query)}',
+      if (groupId != null) 'groupId=$groupId',
+    ].join('&');
+    final data = _decodeDataOrThrow(await get('v1/search/?$params'));
+    return SearchResult.fromJson(data as Map<String, dynamic>);
   }
 
   Future<List<EventlogMessage<dynamic>>> getActivity(

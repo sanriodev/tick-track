@@ -4,6 +4,9 @@ import 'package:ticktrack/screens/calendar/calendar_screen.dart';
 import 'package:ticktrack/screens/groups/group_add_screen.dart';
 import 'package:ticktrack/screens/groups/group_details_screen.dart';
 import 'package:ticktrack/screens/groups/group_onboarding_screen.dart';
+import 'package:ticktrack/screens/groups/join_group_screen.dart';
+import 'package:ticktrack/screens/expenses/expenses_screen.dart';
+import 'package:ticktrack/screens/search/search_screen.dart';
 import 'package:ticktrack/screens/home/home_screen.dart';
 import 'package:ticktrack/screens/login/forgot_password/forgot_password_screen.dart';
 import 'package:ticktrack/screens/login/login_screen.dart';
@@ -42,6 +45,47 @@ GoRouter createRouter() {
           key: state.pageKey,
           name: 'home',
           child: HomeScreen(),
+          transitionDuration: const Duration(milliseconds: transitionDuration),
+          transitionsBuilder: (context, animation, secondaryAnimation, child) {
+            return FadeTransition(
+              opacity: CurveTween(curve: Curves.easeIn).animate(animation),
+              child: child,
+            );
+          },
+        ),
+      ),
+      GoRoute(
+        name: 'join',
+        path: '/join/:code',
+        pageBuilder: (context, state) => NoTransitionPage(
+          key: state.pageKey,
+          name: 'join',
+          child: JoinGroupScreen(joinCode: state.pathParameters['code'] ?? ''),
+        ),
+      ),
+      GoRoute(
+        name: 'expenses',
+        path: '/expenses',
+        pageBuilder: (context, state) => CustomTransitionPage(
+          key: state.pageKey,
+          name: 'expenses',
+          child: const ExpensesScreen(),
+          transitionDuration: const Duration(milliseconds: transitionDuration),
+          transitionsBuilder: (context, animation, secondaryAnimation, child) {
+            return FadeTransition(
+              opacity: CurveTween(curve: Curves.easeIn).animate(animation),
+              child: child,
+            );
+          },
+        ),
+      ),
+      GoRoute(
+        name: 'search',
+        path: '/search',
+        pageBuilder: (context, state) => CustomTransitionPage(
+          key: state.pageKey,
+          name: 'search',
+          child: const SearchScreen(),
           transitionDuration: const Duration(milliseconds: transitionDuration),
           transitionsBuilder: (context, animation, secondaryAnimation, child) {
             return FadeTransition(

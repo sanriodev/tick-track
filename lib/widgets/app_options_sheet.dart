@@ -12,12 +12,13 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 const String _privacyUrl = 'https://blvckleg.dev/app-legal';
 const String _supportUrl = 'https://tick-track.app/#support';
 
-enum _AppOption { profile, groupDetails, logout }
+enum _AppOption { profile, groupDetails, expenses, search, logout }
 
 Future<void> showAppOptionsSheet(BuildContext context) async {
   final option = await showModalBottomSheet<_AppOption>(
     context: context,
     showDragHandle: true,
+    isScrollControlled: true,
     builder: (BuildContext sheetContext) => const _AppOptionsSheet(),
   );
 
@@ -31,6 +32,10 @@ Future<void> _runAppOption(BuildContext context, _AppOption option) async {
       await navigateToRoute(context, 'profile', backEnabled: true);
     case _AppOption.groupDetails:
       await navigateToRoute(context, 'group-details', backEnabled: true);
+    case _AppOption.expenses:
+      await navigateToRoute(context, 'expenses', backEnabled: true);
+    case _AppOption.search:
+      await navigateToRoute(context, 'search', backEnabled: true);
     case _AppOption.logout:
       await _logout(context);
   }
@@ -88,7 +93,7 @@ class _AppOptionsSheetState extends State<_AppOptionsSheet> {
     final theme = Theme.of(context);
 
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(8, 4, 8, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -105,6 +110,18 @@ class _AppOptionsSheetState extends State<_AppOptionsSheet> {
               icon: PhosphorIconsRegular.usersThree,
               title: context.l10n.optionsGroupOverview,
               onTap: () => _selectOption(_AppOption.groupDetails),
+            ),
+            _buildOptionTile(
+              theme,
+              icon: PhosphorIconsRegular.wallet,
+              title: context.l10n.expenses,
+              onTap: () => _selectOption(_AppOption.expenses),
+            ),
+            _buildOptionTile(
+              theme,
+              icon: PhosphorIconsRegular.magnifyingGlass,
+              title: context.l10n.search,
+              onTap: () => _selectOption(_AppOption.search),
             ),
             const Divider(height: 1),
             _buildOptionTile(

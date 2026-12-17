@@ -172,14 +172,23 @@ class _TaskListWidgetState extends State<TaskListWidget>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    widget.taskList.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.primaryTextTheme.labelLarge?.copyWith(
-                      color: headerFg,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  Row(
+                    children: [
+                      Icon(widget.taskList.kind.icon,
+                          size: 16, color: headerFg),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          widget.taskList.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.primaryTextTheme.labelLarge?.copyWith(
+                            color: headerFg,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 6),
                   Row(

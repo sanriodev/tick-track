@@ -18,6 +18,7 @@ import 'package:ticktrack/widgets/navigation/bottom_menu.dart';
 import 'package:ticktrack/widgets/option_button.dart';
 import 'package:ticktrack/widgets/skeleton/skeleton_card.dart';
 import 'package:ticktrack/widgets/task_list_widget.dart';
+import 'package:ticktrack/widgets/task/create_task_list_sheet.dart';
 import 'package:blvckleg_dart_core/exception/session_expired.dart';
 import 'package:blvckleg_dart_core/service/auth_backend_service.dart';
 import 'package:flutter/material.dart';
@@ -222,69 +223,16 @@ class _TaskListScreenState extends State<TaskListScreen> {
   }
 
   Future<void> _showCreateTaskListDialog() async {
-    final TextEditingController nameController =
-        TextEditingController(text: collectionName);
-    await showDialog<void>(
+    final CreateTaskListDto? dto = await showModalBottomSheet<CreateTaskListDto>(
       context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: Text(
-            context.l10n.taskListNew,
-            style: Theme.of(context).primaryTextTheme.bodySmall,
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextField(
-                controller: nameController,
-                autofocus: true,
-                style: Theme.of(context).primaryTextTheme.bodySmall,
-                decoration: InputDecoration(
-                  labelText: context.l10n.taskListName,
-                  labelStyle: Theme.of(context).primaryTextTheme.bodySmall,
-                ),
-              ),
-            ],
-          ),
-          actionsAlignment: MainAxisAlignment.spaceEvenly,
-          actionsPadding: const EdgeInsets.all(16),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: Text(context.l10n.cancel,
-                  style: Theme.of(context).primaryTextTheme.titleSmall),
-            ),
-            ElevatedButton(
-              onPressed: () async {
-                final name = nameController.text.trim();
-                if (name.isEmpty) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(context.l10n.nameRequired)),
-                  );
-                  return;
-                }
-                await createNewItem(CreateTaskListDto(
-                  name: name,
-                  groupId: GroupContext().activeGroup?.id,
-                ));
-                if (mounted) {
-                  Navigator.of(dialogContext).pop();
-                }
-              },
-              child: Text(
-                context.l10n.create,
-                style: Theme.of(context).primaryTextTheme.titleSmall?.copyWith(
-                      color: Theme.of(context).brightness == Brightness.light
-                          ? Colors.white
-                          : Colors.grey[900],
-                    ),
-              ),
-            ),
-          ],
-        );
-      },
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (BuildContext sheetContext) =>
+          CreateTaskListSheet(initialName: collectionName),
     );
+    if (dto != null) {
+      await createNewItem(dto);
+    }
   }
 
   @override
