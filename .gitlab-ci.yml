@@ -13,10 +13,12 @@ variables:
   SECURE_FILES_DOWNLOAD_PATH: '.'
 
 .android_build_template: &android_build_template
+  # Only the APK is kept: APK and AAB together exceed the server's artifact
+  # size limit (413 on upload). The AAB goes to the Play Store via fastlane.
   artifacts:
     name: Packages
     paths:
-      - $CI_PROJECT_DIR/output
+      - $CI_PROJECT_DIR/output/app-release.apk
     expire_in: 1 week
   before_script:
     - export ANDROID_HOME="$HOME/Library/Android/sdk"
@@ -157,11 +159,6 @@ android_appstore:
           {
             "name": "APK",
             "url": "'"$CI_JOB_URL"'/artifacts/file/output/app-release.apk",
-            "link_type": "other"
-          },
-          {
-            "name": "AAB",
-            "url": "'"$CI_JOB_URL"'/artifacts/file/output/app-release.aab",
             "link_type": "other"
           }
         ]'
